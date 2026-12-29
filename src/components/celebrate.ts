@@ -72,39 +72,76 @@ export function fireworks(bursts = 4) {
   setTimeout(() => confettiFrom(window.innerWidth / 2, window.innerHeight * 0.35, 90), 200);
 }
 
+const BAG_SVG = (part: "back" | "front") =>
+  part === "back"
+    ? `<svg viewBox="0 0 160 190" aria-hidden="true"><path d="M46 52 C46 14 114 14 114 52" fill="none" stroke="#2a2522" stroke-width="5" stroke-linecap="round"/><path d="M14 50 H146 L140 64 H20 Z" fill="#d9d2c6"/></svg>`
+    : `<svg viewBox="0 0 160 190" aria-hidden="true"><path d="M12 58 H148 L140 186 H20 Z" fill="#fbfaf7" stroke="#2a2522" stroke-width="2"/><path d="M12 58 H148 L146 70 H14 Z" fill="#ece6dc"/><text x="80" y="128" text-anchor="middle" font-family="Georgia, serif" font-size="15" letter-spacing="3" fill="#2a2522">FASHION</text><text x="80" y="148" text-anchor="middle" font-family="Georgia, serif" font-size="15" letter-spacing="3" fill="#2a2522">ROCKSTAR</text></svg>`;
+
 /**
- * "Drop into the bag": a copy of the product photo flies in an arc into the header's bag icon, which then bounces
- * and sends up a little confetti. Falls back to plain confetti when there's no bag icon on screen.
+ * "Drop into the bag": a shopping bag pops up, the product photo jumps into it, the bag gives a little bounce and
+ * then flies up into the header's bag icon (which bounces, with a little confetti). Resolves when it's finished,
+ * so the "Added to your bag" pop-up can follow. Reduced motion, or no bag icon on screen: just confetti.
  */
-export function flyToBag(source: Element | null) {
-  const bag = document.querySelector("[data-bag-target]");
-  if (!source || !bag || reducedMotion()) return confettiFromElement(source);
+export async function dropIntoBag(source: Element | null): Promise<void> {
+  const target = document.querySelector("[data-bag-target]");
+  if (!source || !target || reducedMotion() || !("animate" in HTMLElement.prototype)) {
+    confettiFromElement(source);
+    return;
+  }
   const from = source.getBoundingClientRect();
-  const to = bag.getBoundingClientRect();
   const img = source instanceof HTMLImageElement ? source : source.querySelector("img");
-  const ghost = document.createElement("div");
-  ghost.className = "fly-ghost";
-  ghost.setAttribute("aria-hidden", "true");
-  const size = Math.min(from.width, from.height, 260);
-  Object.assign(ghost.style, { left: `${from.left + from.width / 2 - size / 2}px`, top: `${from.top + from.height / 2 - size / 2}px`, width: `${size}px`, height: `${size}px` });
-  if (img?.currentSrc || img?.src) ghost.style.backgroundImage = `url("${img.currentSrc || img.src}")`;
-  document.body.appendChild(ghost);
-  const dx = to.left + to.width / 2 - (from.left + from.width / 2);
-  const dy = to.top + to.height / 2 - (from.top + from.height / 2);
-  const end = 28 / size;
-  const anim = ghost.animate(
-    [
-      { transform: "translate(0, 0) scale(1) rotate(0deg)", opacity: 1 },
-      { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 140}px) scale(${(1 + end) / 2}) rotate(-12deg)`, opacity: 1, offset: 0.45 },
-      { transform: `translate(${dx}px, ${dy}px) scale(${end}) rotate(8deg)`, opacity: 0.6 },
-    ],
-    { duration: 850, easing: "cubic-bezier(.45,.05,.4,1)" },
-  );
-  anim.onfinish = () => {
-    ghost.remove();
-    bag.classList.remove("bag-bump");
-    void (bag as HTMLElement).offsetWidth; // restart the bounce
-    bag.classList.add("bag-bump");
+  const bagW = Math.min(170, window.innerWidth * 0.36);
+  const bagH = bagW * (190 / 160);
+  const left = window.innerWidth / 2 - bagW / 2;
+  const top = Math.min(window.innerHeight - bagH - 24, window.innerHeight * 0.58);
+
+  const bag = document.createElement("div");
+  bag.className = "drop-bag";
+  bag.setAttribute("aria-hidden", "true");
+  Object.assign(bag.style, { left: `${left}px`, top: `${top}px`, width: `${bagW}px`, height: `${bagH}px` });
+  bag.innerHTML = `<div class="drop-bag-back">${BAG_SVG("back")}</div><div class="drop-bag-item"></div><div class="drop-bag-front">${BAG_SVG("front")}</div>`;
+  const item = bag.querySelector<HTMLElement>(".drop-bag-item")!;
+  const size = Math.min(from.width, from.height, 240);
+  // The photo starts exactly where it is on the page (coordinates inside the bag box).
+  Object.assign(item.style, { width: `${size}px`, height: `${size}px`, left: `${from.left + from.width / 2 - size / 2 - left}px`, top: `${from.top + from.height / 2 - size / 2 - top}px` });
+  if (img?.currentSrc || img?.src) item.style.backgroundImage = `url("${img.currentSrc || img.src}")`;
+  document.body.appendChild(bag);
+
+  try {
+    // 1. The bag pops up.
+    await bag.animate([{ transform: "translateY(40px) scale(0.4)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, easing: "cubic-bezier(.3,1.5,.5,1)" }).finished;
+    // 2. The photo jumps in an arc and drops into the bag's opening.
+    const dx = bagW / 2 - (from.left + from.width / 2 - left);
+    const dy = bagH * 0.42 - (from.top + from.height / 2 - top);
+    const end = (bagW * 0.62) / size;
+    await item.animate(
+      [
+        { transform: "translate(0, 0) scale(1) rotate(0deg)" },
+        { transform: `translate(${dx * 0.5}px, ${Math.min(dy * 0.5, 0) - 150}px) scale(${(1 + end) / 2}) rotate(-10deg)`, offset: 0.5 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${end}) rotate(4deg)` },
+      ],
+      { duration: 620, easing: "cubic-bezier(.45,.05,.4,1)", fill: "forwards" },
+    ).finished;
+    item.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${end})` }, { transform: `translate(${dx}px, ${dy + bagH * 0.35}px) scale(${end * 0.9})` }], { duration: 180, fill: "forwards", easing: "ease-in" });
+    // 3. A little squash as it lands.
+    await bag.animate([{ transform: "none" }, { transform: "scale(1.08, 0.9)" }, { transform: "scale(0.96, 1.05)" }, { transform: "none" }], { duration: 300, easing: "ease-out" }).finished;
+    // 4. The bag flies up into the bag icon.
+    const to = target.getBoundingClientRect();
+    const tx = to.left + to.width / 2 - (left + bagW / 2);
+    const ty = to.top + to.height / 2 - (top + bagH / 2);
+    await bag.animate(
+      [
+        { transform: "translate(0, 0) scale(1)", opacity: 1 },
+        { transform: `translate(${tx * 0.35}px, ${ty * 0.55}px) scale(0.6) rotate(-6deg)`, opacity: 1, offset: 0.55 },
+        { transform: `translate(${tx}px, ${ty}px) scale(${24 / bagW}) rotate(0deg)`, opacity: 0.4 },
+      ],
+      { duration: 620, easing: "cubic-bezier(.5,0,.3,1)", fill: "forwards" },
+    ).finished;
+    target.classList.remove("bag-bump");
+    void (target as HTMLElement).offsetWidth; // restart the bounce
+    target.classList.add("bag-bump");
     confettiFrom(to.left + to.width / 2, to.top + to.height / 2, 26);
-  };
+  } finally {
+    bag.remove();
+  }
 }

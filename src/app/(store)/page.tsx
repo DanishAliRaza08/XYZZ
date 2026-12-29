@@ -42,18 +42,12 @@ export default async function HomePage() {
     .slice(0, 12)
     .map((p) => {
       const price = resolvePrice(p, currency);
-      const colours = [...new Map(p.variants.map((v) => [v.colour, v.colourHex])).entries()].map(([name, hex]) => ({
-        name,
-        hex,
-        image: (p.images.find((i) => i.colour === name) ?? p.images.find((i) => !i.colour) ?? p.images[0])?.url ?? null,
-      }));
       return {
         slug: p.slug,
         name: p.name,
         price: price ? formatMoney(price.price, currency) : "",
         was: price?.compareAt ? formatMoney(price.compareAt, currency) : null,
-        colours,
-        variants: p.variants.map((v) => ({ id: v.id, size: v.size, colour: v.colour, stock: Math.max(0, v.stock) })),
+        image: p.images[0]?.url ?? null,
       };
     });
   const featuredItems = featured.items.filter((p) => p.featured).slice(0, 8);
@@ -173,7 +167,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      {fx.rail && <Rail title={settings.railTitle} items={railItems} fly={fx.flyToBag} />}
+      {fx.rail && <Rail title={settings.railTitle} items={railItems} />}
 
       <div className="container">
         <div className="trust" style={{ marginTop: 0 }}>

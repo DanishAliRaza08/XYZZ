@@ -490,7 +490,7 @@ The app is built with **Next.js (App Router)**: every folder under `src/app` is 
 | `customer.ts` | Customer accounts: who is signed in, their Stripe customer and saved cards |
 | `effects.ts` | The list of visual effects and their on/off switches (Admin → Site settings → Effects & animations) |
 | `photos.ts` | Picks which product photos to show for the chosen colour |
-| `components/fx/` | The effects: `Rail.tsx` (The Rail and its focus view with colour tags), `Ambient.tsx` (sunset scroll, ink reveal, pond ripple filter), `Flashlight.tsx`, `PortalZoom.tsx`, `ParticleText.tsx`; *Drop into the bag* is `flyToBag` in `components/celebrate.ts` |
+| `components/fx/` | The effects: `Rail.tsx` (The Rail: products travel along a clothes rail; clicking one opens its page), `Ambient.tsx` (sunset scroll, ink reveal, pond ripple filter), `Flashlight.tsx`, `PortalZoom.tsx`, `ParticleText.tsx`; *Drop into the bag* (the product jumps into a shopping bag that flies up to the bag icon) is `dropIntoBag` in `components/celebrate.ts` |
 | `components/ProductCardMedia.tsx` | Product card photo and colour dots (click or hover a dot to see that colour; 4 dots then "+N") |
 | `uploads.ts` | Where uploads are stored; image type checks |
 | `image-focus.ts` | Picture framing chosen with Adjust (saved as `#fp=x,y,zoom` on the picture address) and the recommended upload sizes |

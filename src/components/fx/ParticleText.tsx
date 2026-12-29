@@ -26,6 +26,7 @@ export function ParticleText({ text, ctaHref = "/shop/new-arrivals" }: { text: s
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       w = c.clientWidth;
       h = c.clientHeight;
+      if (!w || !h) return; // not laid out yet (or leaving the page)
       c.width = w * dpr;
       c.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

@@ -82,6 +82,7 @@ Secrets stay on the server. They are never sent to the browser and `.env` is git
 | How long bats/snow fall | Admin → Seasonal events → the event → **Stop falling after … seconds** (default 80; 0 = keep falling) |
 | Write, edit, publish or delete a blog post | Admin → **Blog** → New post / Edit |
 | Give a listing its own delivery time (made to order, pre-order…) | Admin → Products → the product → **Delivery time**. The product page and checkout then show only that time for it (standard price, no express); other items keep Standard / Express. Also a column in the Excel file |
+| Switch the homepage effects on or off (The Rail, liquid glass, sunset scroll, ink reveal, pond ripple, flashlight, portal zoom, particle text, drop into the bag) | Admin → **Site settings → Effects & animations** |
 | Upload many blog posts at once (Word, text or a spreadsheet) as drafts | Admin → **Blog** → **Upload several posts** (instructions are on the page) |
 | Add, rename, reorder or remove menu items and their pages | Admin → **Menu** |
 | Publish, move to draft, archive or delete many products at once | Admin → Products → tick the products (or the box in the header for all) → choose an action |
@@ -487,7 +488,9 @@ The app is built with **Next.js (App Router)**: every folder under `src/app` is 
 | `product-sheet.ts` | Products ⇄ Excel: the columns, building the export file, reading a sheet and checking each row |
 | `sheet-import-job.ts` | Saves a checked Excel import in the background (downloads photo links) and reports progress |
 | `customer.ts` | Customer accounts: who is signed in, their Stripe customer and saved cards |
+| `effects.ts` | The list of visual effects and their on/off switches (Admin → Site settings → Effects & animations) |
 | `photos.ts` | Picks which product photos to show for the chosen colour |
+| `components/fx/` | The effects: `Rail.tsx` (The Rail and its focus view with colour tags), `Ambient.tsx` (sunset scroll, ink reveal, pond ripple filter), `Flashlight.tsx`, `PortalZoom.tsx`, `ParticleText.tsx`; *Drop into the bag* is `flyToBag` in `components/celebrate.ts` |
 | `components/ProductCardMedia.tsx` | Product card photo and colour dots (click or hover a dot to see that colour; 4 dots then "+N") |
 | `uploads.ts` | Where uploads are stored; image type checks |
 | `image-focus.ts` | Picture framing chosen with Adjust (saved as `#fp=x,y,zoom` on the picture address) and the recommended upload sizes |

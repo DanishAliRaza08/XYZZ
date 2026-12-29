@@ -30,7 +30,7 @@ export function ProductCardMedia({
 
   return (
     <>
-      <Link href={href} className="card-media" aria-label={colour ? `${name} in ${colour}` : name}>
+      <Link href={href} className="card-media" aria-label={colour ? `${name} in ${colour}` : name} data-ink>
         {flag && <span className={`card-flag${flag === "Sale" ? " sale" : ""}`}>{flag}</span>}
         {img ? (
           <ShopImage key={img.url} src={img.url} alt={img.alt || name} sizes={GRID_SIZES} priority={priority} />

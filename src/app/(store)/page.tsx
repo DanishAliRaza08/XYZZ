@@ -9,6 +9,12 @@ import { getSections } from "@/lib/navigation-server";
 import { getSettings } from "@/lib/settings";
 import { ShopImage } from "@/components/ShopImage";
 import { heroTextPosition } from "@/lib/hero";
+import { Flashlight } from "@/components/fx/Flashlight";
+import { ParticleText } from "@/components/fx/ParticleText";
+import { PortalZoom } from "@/components/fx/PortalZoom";
+import { Rail, type RailItem } from "@/components/fx/Rail";
+import { resolveEffects } from "@/lib/effects";
+import { resolvePrice } from "@/lib/pricing";
 
 const TILE_TINTS = ["#c9a7ad", "#b9c4cf", "#c7c1a6", "#d8c5b5", "#a9b8a8"];
 
@@ -29,6 +35,27 @@ export default async function HomePage() {
       })),
     ),
   ]);
+  const fx = resolveEffects(settings.effects);
+  // The Rail: newest products with photos, featured ones first.
+  const railItems: RailItem[] = [...featured.items.filter((p) => p.featured), ...featured.items.filter((p) => !p.featured)]
+    .filter((p) => p.images.length)
+    .slice(0, 12)
+    .map((p) => {
+      const price = resolvePrice(p, currency);
+      const colours = [...new Map(p.variants.map((v) => [v.colour, v.colourHex])).entries()].map(([name, hex]) => ({
+        name,
+        hex,
+        image: (p.images.find((i) => i.colour === name) ?? p.images.find((i) => !i.colour) ?? p.images[0])?.url ?? null,
+      }));
+      return {
+        slug: p.slug,
+        name: p.name,
+        price: price ? formatMoney(price.price, currency) : "",
+        was: price?.compareAt ? formatMoney(price.compareAt, currency) : null,
+        colours,
+        variants: p.variants.map((v) => ({ id: v.id, size: v.size, colour: v.colour, stock: Math.max(0, v.stock) })),
+      };
+    });
   const featuredItems = featured.items.filter((p) => p.featured).slice(0, 8);
   const shownFeatured = featuredItems.length ? featuredItems : featured.items.slice(0, 8);
   const ship = settings.shipping[currency];
@@ -59,6 +86,22 @@ export default async function HomePage() {
   const eventProducts = event?.collection
     ? (await listProducts({ currency, q: event.collection })).items.filter((p) => p.collection?.toLowerCase() === event.collection!.toLowerCase()).slice(0, 8)
     : [];
+
+  // Pictures for Portal zoom and Flashlight: the event's banner or a collection picture, else a product photo.
+  const anyPhoto = featured.items.find((p) => p.images.length)?.images[0].url ?? null;
+  const portal = event?.heroImage && isSafeImage(event.heroImage)
+    ? { image: event.heroImage, title: event.sectionTitle || `Step into ${event.name}`, href: event.heroCtaHref || "/shop/new-arrivals", eyebrow: event.name }
+    : collections[0]?.image
+      ? { image: collections[0].image, title: `Step into ${collections[0].collection}`, href: `/search?q=${encodeURIComponent(collections[0].collection)}`, eyebrow: "The edit" }
+      : hero.image || anyPhoto
+        ? { image: (hero.image || anyPhoto)!, title: "Step into the new season", href: "/shop/new-arrivals", eyebrow: "New season" }
+        : null;
+  const darkPick = collections[1] ?? collections[0];
+  const flashlight = darkPick?.image
+    ? { image: darkPick.image, href: `/search?q=${encodeURIComponent(darkPick.collection)}`, cta: `Shop ${darkPick.collection}` }
+    : anyPhoto
+      ? { image: anyPhoto, href: "/shop/new-arrivals", cta: "Shop the party edit" }
+      : null;
 
   return (
     <>
@@ -130,6 +173,8 @@ export default async function HomePage() {
         </section>
       )}
 
+      {fx.rail && <Rail title={settings.railTitle} items={railItems} fly={fx.flyToBag} />}
+
       <div className="container">
         <div className="trust" style={{ marginTop: 0 }}>
           <div><strong>Free delivery</strong><span>On {currency === "GBP" ? "UK" : "US"} orders over {formatMoney(ship.freeOver, currency)}</span></div>
@@ -151,7 +196,7 @@ export default async function HomePage() {
           <div className="tiles">
             {homeTiles(settings.departmentTiles, await getSections()).map((t) => (
               <article key={t.slug} className="dept-tile">
-                <Link href={t.href} className="dept-tile-media" tabIndex={-1} aria-hidden>
+                <Link href={t.href} className="dept-tile-media" tabIndex={-1} aria-hidden data-ink>
                   <ShopImage src={t.image} alt="" sizes="(max-width: 480px) 100vw, (max-width: 900px) 50vw, 25vw" />
                 </Link>
                 <div className="dept-tile-body">
@@ -191,6 +236,8 @@ export default async function HomePage() {
         </section>
       )}
 
+      {fx.portalZoom && portal && <PortalZoom title={portal.title} eyebrow={portal.eyebrow} image={portal.image} href={portal.href} cta="Explore the edit" />}
+
       {collections.length > 0 && (
         <section className="section" style={{ background: "var(--surface-2)" }}>
           <div className="container">
@@ -202,7 +249,7 @@ export default async function HomePage() {
             </div>
             <div className="tiles" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(220px, 1fr))` }}>
               {collections.map((c, i) => (
-                <Link key={c.collection} href={`/search?q=${encodeURIComponent(c.collection ?? "")}`} className="tile" style={{ aspectRatio: "4/3" }}>
+                <Link key={c.collection} href={`/search?q=${encodeURIComponent(c.collection ?? "")}`} className="tile" style={{ aspectRatio: "4/3" }} data-ink>
                   {c.image ? (
                     <ShopImage src={c.image} alt="" sizes="(max-width: 480px) 100vw, (max-width: 900px) 50vw, 33vw" />
                   ) : (
@@ -214,6 +261,16 @@ export default async function HomePage() {
             </div>
           </div>
         </section>
+      )}
+
+      {fx.flashlight && flashlight && (
+        <Flashlight
+          title={settings.afterDarkTitle}
+          text="Party dresses, sparkle and occasionwear — made for the evening. Move your mouse (or finger) to light the way."
+          image={flashlight.image}
+          href={flashlight.href}
+          cta={flashlight.cta}
+        />
       )}
 
       {bestsellers.items.length > 0 && (
@@ -234,6 +291,8 @@ export default async function HomePage() {
           </div>
         </section>
       )}
+
+      {fx.particleText && <ParticleText text={settings.particleText} />}
     </>
   );
 }

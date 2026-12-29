@@ -71,3 +71,40 @@ export function fireworks(bursts = 4) {
   }
   setTimeout(() => confettiFrom(window.innerWidth / 2, window.innerHeight * 0.35, 90), 200);
 }
+
+/**
+ * "Drop into the bag": a copy of the product photo flies in an arc into the header's bag icon, which then bounces
+ * and sends up a little confetti. Falls back to plain confetti when there's no bag icon on screen.
+ */
+export function flyToBag(source: Element | null) {
+  const bag = document.querySelector("[data-bag-target]");
+  if (!source || !bag || reducedMotion()) return confettiFromElement(source);
+  const from = source.getBoundingClientRect();
+  const to = bag.getBoundingClientRect();
+  const img = source instanceof HTMLImageElement ? source : source.querySelector("img");
+  const ghost = document.createElement("div");
+  ghost.className = "fly-ghost";
+  ghost.setAttribute("aria-hidden", "true");
+  const size = Math.min(from.width, from.height, 260);
+  Object.assign(ghost.style, { left: `${from.left + from.width / 2 - size / 2}px`, top: `${from.top + from.height / 2 - size / 2}px`, width: `${size}px`, height: `${size}px` });
+  if (img?.currentSrc || img?.src) ghost.style.backgroundImage = `url("${img.currentSrc || img.src}")`;
+  document.body.appendChild(ghost);
+  const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+  const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+  const end = 28 / size;
+  const anim = ghost.animate(
+    [
+      { transform: "translate(0, 0) scale(1) rotate(0deg)", opacity: 1 },
+      { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 140}px) scale(${(1 + end) / 2}) rotate(-12deg)`, opacity: 1, offset: 0.45 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${end}) rotate(8deg)`, opacity: 0.6 },
+    ],
+    { duration: 850, easing: "cubic-bezier(.45,.05,.4,1)" },
+  );
+  anim.onfinish = () => {
+    ghost.remove();
+    bag.classList.remove("bag-bump");
+    void (bag as HTMLElement).offsetWidth; // restart the bounce
+    bag.classList.add("bag-bump");
+    confettiFrom(to.left + to.width / 2, to.top + to.height / 2, 26);
+  };
+}

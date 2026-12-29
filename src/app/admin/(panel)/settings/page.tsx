@@ -2,6 +2,7 @@ import { updateSettings } from "../../actions";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { DepartmentTileFields } from "@/components/admin/DepartmentTileFields";
 import { ImageField } from "@/components/admin/ImageField";
+import { EFFECTS, resolveEffects } from "@/lib/effects";
 import { HERO_TEXT_POSITIONS } from "@/lib/hero";
 import { requireAdminPage } from "@/lib/auth";
 import { toInputValue } from "@/lib/money";
@@ -19,6 +20,7 @@ export default async function SettingsAdmin() {
       .findMany({ where: { collection: { not: null } }, select: { collection: true }, distinct: ["collection"], orderBy: { createdAt: "desc" }, take: 50 })
       .then((rows) => [...new Map(rows.map((r) => [r.collection!.toLowerCase(), r.collection!])).values()]),
   ]);
+  const effects = resolveEffects(s.effects);
   const f = (name: string, label: string, value: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <div className="field"><label htmlFor={name}>{label}</label><input id={name} name={name} className="input" defaultValue={value} {...props} /></div>
   );
@@ -106,6 +108,25 @@ export default async function SettingsAdmin() {
             {f("usdFreeOver", "US free standard over ($)", toInputValue(s.shipping.USD.freeOver))}
           </div>
           <label className="checkbox"><input type="checkbox" name="usStoreEnabled" defaultChecked={s.usStoreEnabled} /> Sell to the United States (USD prices)</label>
+        </section>
+        <section className="panel stack">
+          <h3>Effects &amp; animations</h3>
+          <p className="muted small" style={{ margin: 0 }}>
+            Switch each effect on or off. Visitors whose phone or computer is set to reduce motion always get calm versions.
+          </p>
+          <div className="grid-2">
+            {EFFECTS.map((e) => (
+              <label key={e.key} className="checkbox" style={{ alignItems: "flex-start" }}>
+                <input type="checkbox" name={`effect_${e.key}`} defaultChecked={effects[e.key]} style={{ marginTop: 3 }} />
+                <span><strong>{e.label}</strong><br /><span className="muted small">{e.help}</span></span>
+              </label>
+            ))}
+          </div>
+          <div className="grid-3">
+            {f("railTitle", "The Rail heading", s.railTitle)}
+            {f("particleText", "Particle text words (up to 28 letters)", s.particleText)}
+            {f("afterDarkTitle", "Flashlight section heading", s.afterDarkTitle)}
+          </div>
         </section>
         <section className="panel stack">
           <h3>Company details (shown in the footer)</h3>

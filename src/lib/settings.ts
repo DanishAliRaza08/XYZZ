@@ -25,6 +25,11 @@ export type SiteSettings = {
   // Pictures for the homepage "Seasonal edits & occasionwear" tiles, keyed by collection name in lower case.
   // A collection without one uses a photo of one of its products.
   collectionImages: Record<string, string>;
+  // Visual effects switched on/off (src/lib/effects.ts) and the texts some of them show.
+  effects: Partial<Record<string, boolean>>;
+  railTitle: string; // The Rail section heading
+  particleText: string; // the words drawn in particles
+  afterDarkTitle: string; // the Flashlight section heading
 };
 
 export type DepartmentTileOverride = { image: string; text: string; button: string };
@@ -48,6 +53,10 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   shipping: DEFAULT_SHIPPING,
   departmentTiles: {},
   collectionImages: {},
+  effects: {},
+  railTitle: "The Rail",
+  particleText: "Fashion Rockstar",
+  afterDarkTitle: "After dark",
 };
 
 const KEYS = Object.keys(DEFAULT_SETTINGS) as (keyof SiteSettings)[];

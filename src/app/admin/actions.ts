@@ -19,7 +19,8 @@ import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { createSessionToken, SESSION_COOKIE, SESSION_TTL_SECONDS } from "@/lib/session";
 import { MENU_KEY, parseMenu } from "@/lib/menu";
 import { getSections } from "@/lib/navigation-server";
-import { getSettings, saveSettings, type DepartmentTileOverride } from "@/lib/settings";
+import { EFFECTS } from "@/lib/effects";
+import { DEFAULT_SETTINGS, getSettings, saveSettings, type DepartmentTileOverride } from "@/lib/settings";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -564,6 +565,11 @@ export async function updateSettings(_: FormState, fd: FormData): Promise<FormSt
     usStoreEnabled: fd.get("usStoreEnabled") === "on",
     departmentTiles,
     collectionImages,
+    // A missing tick box means switched off (the form always shows them all).
+    effects: Object.fromEntries(EFFECTS.map((e) => [e.key, fd.get(`effect_${e.key}`) === "on"])),
+    railTitle: str(fd, "railTitle").slice(0, 60) || DEFAULT_SETTINGS.railTitle,
+    particleText: str(fd, "particleText").slice(0, 28) || DEFAULT_SETTINGS.particleText,
+    afterDarkTitle: str(fd, "afterDarkTitle").slice(0, 60) || DEFAULT_SETTINGS.afterDarkTitle,
     shipping: {
       GBP: { standard: money("gbpStandard", current.shipping.GBP.standard), express: money("gbpExpress", current.shipping.GBP.express), freeOver: money("gbpFreeOver", current.shipping.GBP.freeOver) },
       USD: { standard: money("usdStandard", current.shipping.USD.standard), express: money("usdExpress", current.shipping.USD.express), freeOver: money("usdFreeOver", current.shipping.USD.freeOver) },

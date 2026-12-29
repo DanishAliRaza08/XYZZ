@@ -4,7 +4,7 @@ import Link from "next/link";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { photoForColour, photosForColour } from "@/lib/photos";
-import { confettiFromElement } from "./celebrate";
+import { confettiFromElement, flyToBag } from "./celebrate";
 import { HeartIcon } from "./Icons";
 import { ShopImage } from "./ShopImage";
 import { useStore } from "./StoreProvider";
@@ -85,7 +85,9 @@ export function ProductPurchase({ slug, name, variants, sizes, purchasable, imag
     if (data.stock < qty) return setError(data.stock > 0 ? `Only ${data.stock} left in this size.` : "Sorry, this size has just sold out.");
     addToBag(variant.id, qty);
     setAdded(true);
-    confettiFromElement(addButton.current);
+    // "Drop into the bag" (Admin → Site settings → Effects) flies the main photo into the bag icon.
+    if (document.querySelector(".fx-fly")) flyToBag(document.querySelector(".gallery img") ?? addButton.current);
+    else confettiFromElement(addButton.current);
     setPopup(true);
   };
 

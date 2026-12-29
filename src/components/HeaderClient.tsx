@@ -101,7 +101,7 @@ export function SearchToggle() {
 export function BagLink() {
   const { bagCount, ready } = useStore();
   return (
-    <Link href="/bag" className="icon-btn" aria-label={`Shopping bag, ${bagCount} items`}>
+    <Link href="/bag" className="icon-btn" data-bag-target aria-label={`Shopping bag, ${bagCount} items`}>
       <BagIcon />
       {ready && bagCount > 0 && <span className="badge">{bagCount}</span>}
     </Link>

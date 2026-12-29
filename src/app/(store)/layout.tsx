@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Ambient } from "@/components/fx/Ambient";
+import { resolveEffects } from "@/lib/effects";
 import { ChatWidget } from "@/components/ChatWidget";
 import { EventBar } from "@/components/EventBar";
 import { EventDecor } from "@/components/EventDecor";
@@ -20,13 +22,17 @@ export const dynamic = "force-dynamic";
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   const [settings, currency, nav, event, customer] = await Promise.all([getSettings(), getCurrency(), buildNav(), getActiveEvent(), getCustomer()]);
   const year = new Date().getFullYear();
+  const fx = resolveEffects(settings.effects);
+  // Effect switches as classes (Admin → Site settings → Effects & animations), used by globals.css and celebrate.ts.
+  const fxClasses = [event && "event-scope", fx.liquidGlass && "fx-glass", fx.pondRipple && "fx-ripple", fx.flyToBag && "fx-fly", fx.inkReveal && "fx-ink"].filter(Boolean).join(" ");
   return (
     <div
-      className={event ? "event-scope" : undefined}
+      className={fxClasses || undefined}
       data-event={event ? themeSlug(event.theme) : undefined}
       style={event ? (accentVars(event.accentColor) as React.CSSProperties) : undefined}
     >
       <a href="#main" className="skip-link">Skip to content</a>
+      <Ambient sunset={fx.sunsetScroll} ink={fx.inkReveal} ripple={fx.pondRipple} />
       {event && (
         <EventBar
           storageKey={`event-bar:${event.id}:${event.updatedAt.getTime()}`}

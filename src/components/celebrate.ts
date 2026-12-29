@@ -77,9 +77,13 @@ const BAG_SVG = (part: "back" | "front") =>
     ? `<svg viewBox="0 0 160 190" aria-hidden="true"><path d="M46 52 C46 14 114 14 114 52" fill="none" stroke="#2a2522" stroke-width="5" stroke-linecap="round"/><path d="M14 50 H146 L140 64 H20 Z" fill="#d9d2c6"/></svg>`
     : `<svg viewBox="0 0 160 190" aria-hidden="true"><path d="M12 58 H148 L140 186 H20 Z" fill="#fbfaf7" stroke="#2a2522" stroke-width="2"/><path d="M12 58 H148 L146 70 H14 Z" fill="#ece6dc"/><text x="80" y="128" text-anchor="middle" font-family="Georgia, serif" font-size="15" letter-spacing="3" fill="#2a2522">FASHION</text><text x="80" y="148" text-anchor="middle" font-family="Georgia, serif" font-size="15" letter-spacing="3" fill="#2a2522">ROCKSTAR</text></svg>`;
 
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 /**
- * "Drop into the bag": a shopping bag pops up, the product photo jumps into it, the bag gives a little bounce and
- * then flies up into the header's bag icon (which bounces, with a little confetti). Resolves when it's finished,
+ * "Drop into the bag": the product photo is wrapped in a clear polythene bag (it slides down over the photo with a
+ * plastic shine), a shopping bag pops up, the wrapped product jumps in an arc and drops inside, the bag settles and
+ * then flies up into the header's bag icon (which bounces, with a little confetti). The bag's back, the product and
+ * the bag's front are separate layers, so the product really goes in behind the front. Resolves when it's finished,
  * so the "Added to your bag" pop-up can follow. Reduced motion, or no bag icon on screen: just confetti.
  */
 export async function dropIntoBag(source: Element | null): Promise<void> {
@@ -92,56 +96,88 @@ export async function dropIntoBag(source: Element | null): Promise<void> {
   const img = source instanceof HTMLImageElement ? source : source.querySelector("img");
   const bagW = Math.min(170, window.innerWidth * 0.36);
   const bagH = bagW * (190 / 160);
-  const left = window.innerWidth / 2 - bagW / 2;
-  const top = Math.min(window.innerHeight - bagH - 24, window.innerHeight * 0.58);
+  const bagX = window.innerWidth / 2 - bagW / 2;
+  const bagY = Math.min(window.innerHeight - bagH - 24, window.innerHeight * 0.58);
+  const size = Math.min(from.width, from.height, 260);
+  const itemX = from.left + from.width / 2 - size / 2;
+  const itemY = from.top + from.height / 2 - size / 2;
 
-  const bag = document.createElement("div");
-  bag.className = "drop-bag";
-  bag.setAttribute("aria-hidden", "true");
-  Object.assign(bag.style, { left: `${left}px`, top: `${top}px`, width: `${bagW}px`, height: `${bagH}px` });
-  bag.innerHTML = `<div class="drop-bag-back">${BAG_SVG("back")}</div><div class="drop-bag-item"></div><div class="drop-bag-front">${BAG_SVG("front")}</div>`;
-  const item = bag.querySelector<HTMLElement>(".drop-bag-item")!;
-  const size = Math.min(from.width, from.height, 240);
-  // The photo starts exactly where it is on the page (coordinates inside the bag box).
-  Object.assign(item.style, { width: `${size}px`, height: `${size}px`, left: `${from.left + from.width / 2 - size / 2 - left}px`, top: `${from.top + from.height / 2 - size / 2 - top}px` });
-  if (img?.currentSrc || img?.src) item.style.backgroundImage = `url("${img.currentSrc || img.src}")`;
-  document.body.appendChild(bag);
+  const stage = document.createElement("div");
+  stage.className = "drop-stage";
+  stage.setAttribute("aria-hidden", "true");
+  const box = (cls: string, x: number, y: number, w: number, h: number, html = "") => {
+    const el = document.createElement("div");
+    el.className = cls;
+    Object.assign(el.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+    el.innerHTML = html;
+    stage.appendChild(el);
+    return el;
+  };
+  const back = box("drop-bag", bagX, bagY, bagW, bagH, BAG_SVG("back"));
+  const item = box("drop-item", itemX, itemY, size, size, `<div class="drop-photo"></div><div class="drop-poly"><span class="drop-seal"></span><span class="drop-shine"></span></div>`);
+  const front = box("drop-bag", bagX, bagY, bagW, bagH, BAG_SVG("front"));
+  // The bag stays hidden until its pop-up animation starts.
+  back.style.opacity = front.style.opacity = "0";
+  const photo = item.querySelector<HTMLElement>(".drop-photo")!;
+  const poly = item.querySelector<HTMLElement>(".drop-poly")!;
+  const shine = item.querySelector<HTMLElement>(".drop-shine")!;
+  if (img?.currentSrc || img?.src) photo.style.backgroundImage = `url("${img.currentSrc || img.src}")`;
+  document.body.appendChild(stage);
+  const bag = (frames: Keyframe[], o: KeyframeAnimationOptions) => Promise.all([back, front].map((el) => el.animate(frames, { fill: "forwards", ...o }).finished));
 
   try {
-    // 1. The bag pops up.
-    await bag.animate([{ transform: "translateY(40px) scale(0.4)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, easing: "cubic-bezier(.3,1.5,.5,1)" }).finished;
-    // 2. The photo jumps in an arc and drops into the bag's opening.
-    const dx = bagW / 2 - (from.left + from.width / 2 - left);
-    const dy = bagH * 0.42 - (from.top + from.height / 2 - top);
-    const end = (bagW * 0.62) / size;
+    // 1. The photo lifts off the page and the polythene slides down over it; the shopping bag pops up meanwhile.
+    const lift = item.animate([{ transform: "scale(1)" }, { transform: "scale(0.82)" }], { duration: 440, easing: "cubic-bezier(.3,.7,.3,1)", fill: "forwards" }).finished;
+    const wrap = poly.animate([{ clipPath: "inset(0 0 100% 0 round 10px)", opacity: 0.4 }, { clipPath: "inset(0 0 0% 0 round 10px)", opacity: 1 }], { duration: 460, delay: 80, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }).finished;
+    await wait(160);
+    const pop = bag([{ transform: "translateY(30px) scale(0.55)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 400, easing: "cubic-bezier(.3,1.35,.5,1)" });
+    await Promise.all([lift, wrap]);
+    // The wrapped product tightens a little as the polythene is sealed, and a shine runs across the plastic.
+    photo.animate([{ transform: "none" }, { transform: "scale(0.94, 0.96)" }], { duration: 220, easing: "ease-out", fill: "forwards" });
+    await shine.animate([{ transform: "translateX(-120%) skewX(-18deg)" }, { transform: "translateX(220%) skewX(-18deg)" }], { duration: 360, easing: "ease-in-out", fill: "forwards" }).finished;
+    await pop;
+
+    // 2. The wrapped product jumps in an arc over the bag's opening, then drops inside, behind the front.
+    const scale = (bagW * 0.66) / size;
+    const dx = bagX + bagW / 2 - (itemX + size / 2);
+    const dy = bagY + bagH * 0.3 - (itemY + size / 2);
+    const peak = Math.min(dy, 0) * 0.5 - 130;
     await item.animate(
       [
-        { transform: "translate(0, 0) scale(1) rotate(0deg)" },
-        { transform: `translate(${dx * 0.5}px, ${Math.min(dy * 0.5, 0) - 150}px) scale(${(1 + end) / 2}) rotate(-10deg)`, offset: 0.5 },
-        { transform: `translate(${dx}px, ${dy}px) scale(${end}) rotate(4deg)` },
+        { transform: "translate(0, 0) scale(0.82) rotate(0deg)" },
+        { transform: `translate(${dx * 0.5}px, ${peak}px) scale(${(0.82 + scale) / 2}) rotate(-8deg)`, offset: 0.5 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${scale}) rotate(3deg)` },
       ],
-      { duration: 620, easing: "cubic-bezier(.45,.05,.4,1)", fill: "forwards" },
+      { duration: 660, easing: "cubic-bezier(.42,0,.38,1)", fill: "forwards" },
     ).finished;
-    item.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${end})` }, { transform: `translate(${dx}px, ${dy + bagH * 0.35}px) scale(${end * 0.9})` }], { duration: 180, fill: "forwards", easing: "ease-in" });
-    // 3. A little squash as it lands.
-    await bag.animate([{ transform: "none" }, { transform: "scale(1.08, 0.9)" }, { transform: "scale(0.96, 1.05)" }, { transform: "none" }], { duration: 300, easing: "ease-out" }).finished;
-    // 4. The bag flies up into the bag icon.
+    const sink = item.animate(
+      [{ transform: `translate(${dx}px, ${dy}px) scale(${scale}) rotate(3deg)`, opacity: 1 }, { transform: `translate(${dx}px, ${dy + bagH * 0.42}px) scale(${scale * 0.92}) rotate(0deg)`, opacity: 1 }],
+      { duration: 280, easing: "cubic-bezier(.5,0,.75,0)", fill: "forwards" },
+    ).finished;
+    // 3. The bag gives as it catches it, and settles.
+    await wait(170);
+    await bag([{ transform: "none" }, { transform: "scaleX(1.06) scaleY(0.93)", offset: 0.35 }, { transform: "scaleX(0.98) scaleY(1.03)", offset: 0.7 }, { transform: "none" }], { duration: 360, easing: "ease-out" });
+    await sink;
+    item.style.visibility = "hidden";
+
+    // 4. The bag lifts and flies up into the bag icon.
     const to = target.getBoundingClientRect();
-    const tx = to.left + to.width / 2 - (left + bagW / 2);
-    const ty = to.top + to.height / 2 - (top + bagH / 2);
-    await bag.animate(
+    const tx = to.left + to.width / 2 - (bagX + bagW / 2);
+    const ty = to.top + to.height / 2 - (bagY + bagH / 2);
+    await bag(
       [
-        { transform: "translate(0, 0) scale(1)", opacity: 1 },
-        { transform: `translate(${tx * 0.35}px, ${ty * 0.55}px) scale(0.6) rotate(-6deg)`, opacity: 1, offset: 0.55 },
-        { transform: `translate(${tx}px, ${ty}px) scale(${24 / bagW}) rotate(0deg)`, opacity: 0.4 },
+        { transform: "translate(0, 0) scale(1) rotate(0deg)", opacity: 1 },
+        { transform: "translate(0, 10px) scale(1.03, 0.97) rotate(0deg)", opacity: 1, offset: 0.12 },
+        { transform: `translate(${tx * 0.4}px, ${ty * 0.5}px) scale(0.62) rotate(-5deg)`, opacity: 1, offset: 0.55 },
+        { transform: `translate(${tx}px, ${ty}px) scale(${26 / bagW}) rotate(0deg)`, opacity: 0.3 },
       ],
-      { duration: 620, easing: "cubic-bezier(.5,0,.3,1)", fill: "forwards" },
-    ).finished;
+      { duration: 700, easing: "cubic-bezier(.45,0,.25,1)" },
+    );
     target.classList.remove("bag-bump");
     void (target as HTMLElement).offsetWidth; // restart the bounce
     target.classList.add("bag-bump");
     confettiFrom(to.left + to.width / 2, to.top + to.height / 2, 26);
   } finally {
-    bag.remove();
+    stage.remove();
   }
 }

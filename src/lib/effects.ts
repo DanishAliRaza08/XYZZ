@@ -3,7 +3,7 @@
 
 export const EFFECTS = [
   { key: "rail", label: "The Rail", help: "Homepage: products hang on a clothes rail that moves slowly along; pointing stops it, clicking a piece opens it." },
-  { key: "flyToBag", label: "Drop into the bag", help: "When something is added to the bag, the product jumps into a shopping bag, which then flies up to the bag icon." },
+  { key: "flyToBag", label: "Drop into the bag", help: "When something is added to the bag, the product is wrapped in a polythene bag, jumps into a shopping bag, and the bag flies up to the bag icon." },
   { key: "liquidGlass", label: "Liquid glass", help: "Frosted-glass header and buttons over pictures." },
   { key: "sunsetScroll", label: "Sunset scroll", help: "The homepage banner turns from day to dusk as you scroll down." },
   { key: "inkReveal", label: "Ink reveal", help: "Pictures appear with spreading ink as they scroll into view." },

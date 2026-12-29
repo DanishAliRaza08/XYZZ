@@ -8,11 +8,15 @@ import { parseImage } from "@/lib/image-focus";
 
 export type RailItem = { slug: string; name: string; price: string; was: string | null; image: string | null };
 
-/** The hook and shoulders of a hanger. */
+/**
+ * A hanger. Its hook curls over the rail bar (the bar is drawn in front, so the hook's tip disappears behind it);
+ * the bar's centre is at y = 10 of the 120-wide drawing, which globals.css lines up with the bar.
+ */
 function Hanger() {
   return (
-    <svg className="rail-hanger" viewBox="0 0 120 56" aria-hidden>
-      <path d="M60 16 C60 6 72 6 72 14 C72 20 64 22 60 26 L8 50 C2 53 4 56 10 56 L110 56 C116 56 118 53 112 50 L60 26" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+    <svg className="rail-hanger" viewBox="0 0 120 62" aria-hidden>
+      <path d="M60 27 V21 C60 17.5 66.5 16.5 66.5 10 C66.5 5 63 2.5 59.5 2.5 C55.5 2.5 53 5.5 53 9" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+      <path d="M60 27 L10 53 C3.5 56.5 5 60.5 11.5 60.5 L108.5 60.5 C115 60.5 116.5 56.5 110 53 Z" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -22,10 +26,13 @@ function Piece({ it, i, copy }: { it: RailItem; i: number; copy?: boolean }) {
   return (
     <li style={{ "--i": i } as React.CSSProperties} aria-hidden={copy || undefined}>
       <Link href={`/product/${it.slug}`} className="rail-item" tabIndex={copy ? -1 : undefined} aria-label={`${it.name}, ${it.price}`}>
+        {/* rail-swing: the gentle sway while travelling; rail-tilt: the swing when pointed at (eases in and out). */}
         <span className="rail-swing">
-          <Hanger />
-          <span className="rail-garment">
-            {src ? <Image src={src} alt="" fill sizes="(max-width: 700px) 42vw, 200px" priority={!copy && i < 4} style={{ objectFit: "contain" }} /> : <span className="rail-noimg" />}
+          <span className="rail-tilt">
+            <Hanger />
+            <span className="rail-garment">
+              {src ? <Image src={src} alt="" fill sizes="(max-width: 700px) 42vw, 200px" priority={!copy && i < 4} style={{ objectFit: "contain", objectPosition: "50% 0%" }} /> : <span className="rail-noimg" />}
+            </span>
           </span>
         </span>
         <span className="rail-label">

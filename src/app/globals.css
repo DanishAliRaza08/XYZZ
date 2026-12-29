@@ -660,11 +660,23 @@ h2 { font-size: clamp(2rem, 4.4vw, 3.4rem); letter-spacing: -0.01em; line-height
 }
 
 /* ---------- Drop into the bag ---------- */
-.drop-bag { position: fixed; z-index: 210; pointer-events: none; will-change: transform; filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.22)); }
-.drop-bag > div { position: absolute; }
-.drop-bag-back, .drop-bag-front { inset: 0; }
+/* Drop into the bag (components/celebrate.ts → dropIntoBag): bag back, wrapped product, bag front, in that order. */
+.drop-stage { position: fixed; inset: 0; z-index: 210; pointer-events: none; }
+.drop-stage > div { position: absolute; will-change: transform, opacity; }
+.drop-bag { transform-origin: 50% 100%; filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.2)); }
 .drop-bag svg { width: 100%; height: 100%; display: block; }
-.drop-bag-item { background: center / contain no-repeat; border-radius: 6px; will-change: transform; }
+.drop-item { filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.22)); }
+.drop-photo { position: absolute; inset: 0; border-radius: 8px; background: #fff center / contain no-repeat; }
+/* The clear polythene bag: a soft white film with crinkles, bright edges, a sealed strip at the top and a shine. */
+.drop-poly {
+  position: absolute; inset: -5%; border-radius: 10px; overflow: hidden;
+  background:
+    repeating-linear-gradient(100deg, rgba(255, 255, 255, 0) 0 22px, rgba(255, 255, 255, 0.16) 22px 24px, rgba(255, 255, 255, 0) 24px 46px),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.55), rgba(230, 240, 248, 0.22) 38%, rgba(255, 255, 255, 0.4) 62%, rgba(220, 232, 244, 0.25));
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.85), inset 0 0 22px rgba(255, 255, 255, 0.55), 0 0 0 1px rgba(120, 140, 160, 0.25);
+}
+.drop-seal { position: absolute; left: 0; right: 0; top: 0; height: 9%; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.75) 0 3px, rgba(200, 214, 228, 0.6) 3px 6px); border-bottom: 1px solid rgba(150, 170, 190, 0.45); }
+.drop-shine { position: absolute; top: -10%; bottom: -10%; left: 0; width: 38%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent); transform: translateX(-120%) skewX(-18deg); }
 .bag-bump { animation: bag-bump 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); }
 @keyframes bag-bump { 0% { transform: scale(1); } 35% { transform: scale(1.35) rotate(-8deg); } 70% { transform: scale(0.92); } 100% { transform: scale(1); } }
 
@@ -677,7 +689,10 @@ h2 { font-size: clamp(2rem, 4.4vw, 3.4rem); letter-spacing: -0.01em; line-height
 .rail-head p { max-width: 300px; margin: 0 0 10px; font-size: 0.88rem; }
 @media (max-width: 700px) { .rail-head { grid-template-columns: 1fr; } }
 .rail-wrap { position: relative; margin-top: clamp(24px, 4vw, 44px); }
-.rail-bar { position: absolute; left: 3%; right: 3%; top: 9px; height: 7px; border-radius: 4px; z-index: 0; background: linear-gradient(180deg, #fdfdfd, #c3c6ca 40%, #8e9196 60%, #dadcde); box-shadow: 0 3px 5px rgba(0, 0, 0, 0.18); }
+/* --hanger: the hanger's width. Its hook curls over the bar, whose centre sits at 10/120 of the hanger's width. */
+.rail-wrap { --hanger: 112px; --hook: calc(var(--hanger) * 10 / 120); }
+@media (max-width: 700px) { .rail-wrap { --hanger: 86px; } }
+.rail-bar { position: absolute; left: 2%; right: 2%; top: calc(var(--hook) - 3.5px); height: 7px; border-radius: 4px; z-index: 2; pointer-events: none; background: linear-gradient(180deg, #fdfdfd, #c3c6ca 40%, #8e9196 60%, #dadcde); box-shadow: 0 3px 5px rgba(0, 0, 0, 0.18); }
 .rail-bar::before, .rail-bar::after { content: ""; position: absolute; top: -5px; width: 10px; height: 17px; border-radius: 3px; background: linear-gradient(90deg, #9a9da2, #e6e7e9, #8a8d92); }
 .rail-bar::before { left: -6px; }
 .rail-bar::after { right: -6px; }
@@ -686,16 +701,19 @@ h2 { font-size: clamp(2rem, 4.4vw, 3.4rem); letter-spacing: -0.01em; line-height
 .rail-items { --rail-gap: clamp(10px, 1.6vw, 24px); list-style: none; margin: 0; padding: 0 var(--rail-gap) 20px 0; display: flex; gap: var(--rail-gap); width: max-content; animation: rail-move var(--rail-seconds, 48s) linear infinite; }
 .rail-track:hover .rail-items, .rail-track:focus-within .rail-items { animation-play-state: paused; }
 .rail-items li { flex: 0 0 clamp(128px, 14.5vw, 210px); }
-@keyframes rail-move { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes rail-move { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
 .rail-item { width: 100%; color: inherit; display: flex; flex-direction: column; align-items: center; text-decoration: none !important; }
 .rail-item:focus-visible { outline: none; }
 .rail-item:focus-visible .rail-garment { outline: 2px solid #141312; outline-offset: 6px; }
 /* Each piece sways a little as it travels; pointing at it swings it properly. */
-.rail-swing { display: block; width: 100%; transform-origin: 50% 8px; animation: rail-sway 3.4s ease-in-out infinite alternate; animation-delay: calc(var(--i, 0) * -0.55s); }
-.rail-item:hover .rail-swing, .rail-item:focus-visible .rail-swing { animation: rail-swing 1.7s cubic-bezier(0.3, 0.6, 0.3, 1); }
-.rail-hanger { display: block; width: 58%; height: auto; margin: 0 auto -6px; color: #74787e; position: relative; z-index: 1; }
+.rail-swing, .rail-tilt { display: block; width: 100%; transform-origin: 50% var(--hook); }
+.rail-swing { animation: rail-sway 3.8s ease-in-out infinite alternate; animation-delay: calc(var(--i, 0) * -0.7s); will-change: rotate; }
+/* Pointing at a piece swings it out and lets it settle back — a spring-like ease both ways, never a jump. */
+.rail-tilt { transition: rotate 1.2s cubic-bezier(0.28, 1.75, 0.45, 1); }
+.rail-item:hover .rail-tilt, .rail-item:focus-visible .rail-tilt { rotate: 5deg; }
+.rail-hanger { display: block; width: var(--hanger); height: auto; margin: 0 auto; color: #6f737a; position: relative; z-index: 1; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18)); }
 /* Photos on white blend into the studio colour (the blend needs the colour behind it inside the swinging piece). */
-.rail-garment { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; background: var(--studio); }
+.rail-garment { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; margin-top: calc(var(--hanger) * -0.1); background: var(--studio); }
 .rail-garment img { mix-blend-mode: multiply; }
 .rail-noimg { position: absolute; inset: 8% 14%; border-radius: 6px; background: #d9d4cb; }
 .rail-label { display: block; margin-top: 10px; font-size: 0.78rem; line-height: 1.3; text-align: center; opacity: 0; transform: translateY(6px); transition: opacity 0.25s ease, transform 0.25s ease; }
@@ -703,8 +721,7 @@ h2 { font-size: clamp(2rem, 4.4vw, 3.4rem); letter-spacing: -0.01em; line-height
 .rail-label s { margin-left: 6px; font-weight: 400; color: #6b655c; }
 .rail-item:hover .rail-label, .rail-item:focus-visible .rail-label { opacity: 1; transform: none; }
 @media (hover: none) { .rail-label { opacity: 1; transform: none; } }
-@keyframes rail-swing { 0% { rotate: 0deg; } 15% { rotate: 6deg; } 35% { rotate: -4.5deg; } 55% { rotate: 3deg; } 75% { rotate: -1.4deg; } 100% { rotate: 0deg; } }
-@keyframes rail-sway { from { rotate: -2deg; } to { rotate: 2deg; } }
+@keyframes rail-sway { from { rotate: -1.6deg; } to { rotate: 1.6deg; } }
 
 /* ---------- Particle text ---------- */
 .fx-particles { position: relative; height: clamp(320px, 50vw, 600px); color: #fff; overflow: hidden; background: radial-gradient(ellipse at 50% 42%, #2b1b37, #0c0a10 70%); }
@@ -735,7 +752,8 @@ h2 { font-size: clamp(2rem, 4.4vw, 3.4rem); letter-spacing: -0.01em; line-height
 
 /* Reduced motion: no swinging, dripping, flying or zooming. */
 @media (prefers-reduced-motion: reduce) {
-  .rail-items, .rail-swing, .rail-item:hover .rail-swing, .bag-bump { animation: none !important; }
+  .rail-items, .rail-swing, .bag-bump { animation: none !important; }
+  .rail-tilt { transition: none; }
   .rail-track { overflow-x: auto; }
   .rail-items li[aria-hidden] { display: none; }
   .fx-portal { height: auto; }

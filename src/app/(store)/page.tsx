@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { JsonLd } from "@/components/JsonLd";
+import { shopJsonLd } from "@/lib/seo";
 import { ProductCard } from "@/components/ProductCard";
 import { getCatalog, listProducts } from "@/lib/catalog";
 import { getCurrency } from "@/lib/currency-server";
@@ -17,6 +20,8 @@ import { resolveEffects } from "@/lib/effects";
 import { resolvePrice } from "@/lib/pricing";
 
 const TILE_TINTS = ["#c9a7ad", "#b9c4cf", "#c7c1a6", "#d8c5b5", "#a9b8a8"];
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function HomePage() {
   const [settings, currency, event] = await Promise.all([getSettings(), getCurrency(), getActiveEvent()]);
@@ -99,6 +104,7 @@ export default async function HomePage() {
 
   return (
     <>
+      {shopJsonLd(settings).map((d, i) => <JsonLd key={i} data={d} />)}
       <section className={`hero${hero.image ? " has-image" : ""} hero-text-${hero.image ? hero.textPosition : "left"}`}>
         {hero.image ? (
           <div className="hero-media">

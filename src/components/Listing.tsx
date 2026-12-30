@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { JsonLd } from "./JsonLd";
+import { breadcrumbJsonLd, itemListJsonLd } from "@/lib/seo";
 import type { Department } from "@prisma/client";
 import { COLLECTIONS, listProducts, type ListingQuery } from "@/lib/catalog";
 import { formatMoney, parseMoney, type CurrencyCode } from "@/lib/money";
@@ -131,8 +133,16 @@ export async function Listing(props: {
     </AutoSubmitForm>
   );
 
+  // For search engines: where this page sits, and the products on it (first page, no filters only).
+  const crumbLd = breadcrumbJsonLd([{ name: "Home", path: "/" }, ...props.crumbs.map((c) => ({ name: c.label, path: c.href ?? (c === props.crumbs.at(-1) ? props.basePath : undefined) }))]);
+  const listLd = page === 1 && !hasFilters(sp) && result.items.length
+    ? itemListJsonLd(props.title, result.items.map((p) => ({ slug: p.slug, name: p.name, image: p.images[0]?.url ?? null })))
+    : null;
+
   return (
     <div className="container">
+      <JsonLd data={crumbLd} />
+      {listLd && <JsonLd data={listLd} />}
       <nav className="breadcrumbs" aria-label="Breadcrumb">
         <ol>
           <li><Link href="/">Home</Link></li>

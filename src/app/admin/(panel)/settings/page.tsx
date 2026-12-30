@@ -110,6 +110,21 @@ export default async function SettingsAdmin() {
           <label className="checkbox"><input type="checkbox" name="usStoreEnabled" defaultChecked={s.usStoreEnabled} /> Sell to the United States (USD prices)</label>
         </section>
         <section className="panel stack">
+          <h3>Search engines (SEO)</h3>
+          <p className="muted small" style={{ margin: 0 }}>
+            How your homepage appears in Google. Product, category and blog pages get their titles and descriptions automatically from their names, descriptions and prices.
+          </p>
+          {f("seoTitle", "Homepage title in Google (about 50–60 characters)", s.seoTitle, { maxLength: 70 })}
+          <div className="field">
+            <label htmlFor="seoDescription">Homepage description in Google (about 140–160 characters)</label>
+            <textarea id="seoDescription" name="seoDescription" className="textarea" defaultValue={s.seoDescription} maxLength={170} rows={2} />
+          </div>
+          {f("googleVerification", "Google Search Console verification code (optional)", s.googleVerification, { placeholder: "Paste the HTML tag or just the code" })}
+          <p className="muted small" style={{ margin: 0 }}>
+            To see how Google finds your shop: open search.google.com/search-console, add your website, choose <strong>HTML tag</strong>, paste it here and save, then click Verify there. Then submit your sitemap: <code>/sitemap.xml</code>.
+          </p>
+        </section>
+        <section className="panel stack">
           <h3>Effects &amp; animations</h3>
           <p className="muted small" style={{ margin: 0 }}>
             Switch each effect on or off. Visitors whose phone or computer is set to reduce motion always get calm versions.

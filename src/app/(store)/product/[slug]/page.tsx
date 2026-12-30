@@ -8,19 +8,30 @@ import { getCurrency } from "@/lib/currency-server";
 import { formatMoney } from "@/lib/money";
 import { resolvePrice } from "@/lib/pricing";
 import { getSettings } from "@/lib/settings";
-import { siteUrl } from "@/lib/stripe";
 import { parseImage } from "@/lib/image-focus";
+import { JsonLd } from "@/components/JsonLd";
+import { absUrl, breadcrumbJsonLd, deliveryDays, productJsonLd, RETURN_DAYS, snippet } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<{ colour?: string | string[] }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProductBySlug((await params).slug);
   if (!product) return {};
+  const [currency, settings] = await Promise.all([getCurrency(), getSettings()]);
+  const price = resolvePrice(product, currency);
+  const ship = settings.shipping[currency];
+  // The snippet under the link in Google: price, a line about the product, and the delivery/returns promise.
+  const firstLine = product.description.replace(/\s+/g, " ").split(/(?<=[.!?])\s/)[0] ?? "";
+  const description = snippet(
+    `${price ? `${formatMoney(price.price, currency)}${price.compareAt ? ` (was ${formatMoney(price.compareAt, currency)})` : ""} – ` : ""}${firstLine} Free ${currency === "GBP" ? "UK" : "US"} delivery over ${formatMoney(ship.freeOver, currency)} and free ${RETURN_DAYS}-day returns.`,
+  );
+  const images = product.images.slice(0, 4).map((i) => ({ url: absUrl(parseImage(i.url).src), alt: i.alt || product.name }));
   return {
     title: product.name,
-    description: product.description.slice(0, 160),
+    description,
     alternates: { canonical: `/product/${product.slug}` },
-    openGraph: { title: product.name, description: product.description.slice(0, 160), images: product.images[0] ? [parseImage(product.images[0].url).src] : undefined },
+    openGraph: { title: product.name, description, url: `/product/${product.slug}`, images },
+    twitter: { card: "summary_large_image", title: product.name, description, images: images.map((i) => i.url) },
   };
 }
 
@@ -39,28 +50,24 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const ship = settings.shipping[currency];
   const anyStock = product.variants.some((v) => v.stock > 0);
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.name,
-    description: product.description,
-    sku: product.variants[0]?.sku,
-    image: product.images.map((i) => parseImage(i.url).src),
-    brand: { "@type": "Brand", name: "Fashion Rockstar" },
-    offers: price
-      ? {
-          "@type": "Offer",
-          url: `${siteUrl()}/product/${product.slug}`,
-          priceCurrency: currency,
-          price: (price.price / 100).toFixed(2),
-          availability: anyStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-        }
-      : undefined,
-  };
+  const country = currency === "GBP" ? "GB" : "US";
+  const jsonLd = price
+    ? productJsonLd(
+        { slug: product.slug, name: product.name, description: product.description, category: product.category.name, images: product.images, variants: product.variants },
+        { price: price.price, currency, country, shippingCost: price.price >= ship.freeOver ? 0 : ship.standard, freeOver: ship.freeOver, ownDeliveryDays: deliveryDays(product.deliveryTime) },
+      )
+    : null;
+  const crumbs = breadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: dept.label, path: `/shop/${dept.slug}` },
+    { name: product.category.name, path: `/shop/${dept.slug}/${product.category.slug}` },
+    { name: product.name },
+  ]);
 
   return (
     <div className="container">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      {jsonLd && <JsonLd data={jsonLd} />}
+      <JsonLd data={crumbs} />
       <nav className="breadcrumbs" aria-label="Breadcrumb">
         <ol>
           <li><Link href="/">Home</Link></li>

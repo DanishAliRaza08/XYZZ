@@ -30,6 +30,10 @@ export type SiteSettings = {
   railTitle: string; // The Rail section heading
   particleText: string; // the words drawn in particles
   afterDarkTitle: string; // the Flashlight section heading
+  // Search engines: the homepage's title and description in Google, and the Google Search Console code.
+  seoTitle: string;
+  seoDescription: string;
+  googleVerification: string;
 };
 
 export type DepartmentTileOverride = { image: string; text: string; button: string };
@@ -57,6 +61,9 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   railTitle: "The Rail",
   particleText: "Fashion Rockstar",
   afterDarkTitle: "After dark",
+  seoTitle: "Fashion Rockstar | Women's & Children's Clothing",
+  seoDescription: "Occasionwear and everyday clothing for women, girls, boys and babies. Free UK delivery over £50 and free 28-day returns.",
+  googleVerification: "",
 };
 
 const KEYS = Object.keys(DEFAULT_SETTINGS) as (keyof SiteSettings)[];

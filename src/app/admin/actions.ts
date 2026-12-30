@@ -570,6 +570,10 @@ export async function updateSettings(_: FormState, fd: FormData): Promise<FormSt
     railTitle: str(fd, "railTitle").slice(0, 60) || DEFAULT_SETTINGS.railTitle,
     particleText: str(fd, "particleText").slice(0, 28) || DEFAULT_SETTINGS.particleText,
     afterDarkTitle: str(fd, "afterDarkTitle").slice(0, 60) || DEFAULT_SETTINGS.afterDarkTitle,
+    seoTitle: str(fd, "seoTitle").slice(0, 70) || DEFAULT_SETTINGS.seoTitle,
+    seoDescription: str(fd, "seoDescription").slice(0, 170) || DEFAULT_SETTINGS.seoDescription,
+    // Search Console's HTML tag can be pasted whole: keep just the code from content="…".
+    googleVerification: (/content=["']([^"']+)["']/.exec(str(fd, "googleVerification"))?.[1] ?? str(fd, "googleVerification")).replace(/[^\w-]/g, "").slice(0, 100),
     shipping: {
       GBP: { standard: money("gbpStandard", current.shipping.GBP.standard), express: money("gbpExpress", current.shipping.GBP.express), freeOver: money("gbpFreeOver", current.shipping.GBP.freeOver) },
       USD: { standard: money("usdStandard", current.shipping.USD.standard), express: money("usdExpress", current.shipping.USD.express), freeOver: money("usdFreeOver", current.shipping.USD.freeOver) },

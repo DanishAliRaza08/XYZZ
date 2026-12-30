@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  serverExternalPackages: ["@prisma/client", "bcryptjs"],
+  // Loaded straight from node_modules on the server instead of bundled. exceljs → unzipper mentions optional
+  // add-ons (e.g. Amazon S3) the shop never uses, which a bundle would try to include.
+  serverExternalPackages: ["@prisma/client", "bcryptjs", "exceljs", "unzipper", "mammoth"],
   images: {
     remotePatterns: [{ protocol: "https", hostname: "**" }],
     // Resized photos are kept for 30 days instead of being re-made every minute — less work for the server.
